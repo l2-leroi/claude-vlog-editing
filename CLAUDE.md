@@ -44,6 +44,7 @@ Before any commit:
 - Each document starts with a language switch line linking to its counterpart.
 - Change one, change the other in the same commit: same sections, same order, same examples.
 - Use Brazilian Portuguese (pt-BR), not European Portuguese.
+- Exception: `LICENSE` is the standard MIT text and stays in English only. Do not translate it.
 
 ## Rule 3: code and the main language are English
 
@@ -56,6 +57,7 @@ descriptions are in English. Only the `.pt-BR.md` documents are in Portuguese.
 | --- | --- |
 | `README.md` / `README.pt-BR.md` | Project overview |
 | `CLAUDE.md` / `CLAUDE.pt-BR.md` | These instructions |
+| `LICENSE` | MIT license (English only) |
 | `docs/` | Workflow guides (`<name>.md` + `<name>.pt-BR.md`) |
 | `scripts/` | Helper scripts |
 

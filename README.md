@@ -34,6 +34,7 @@ _The step-by-step editing workflow will be documented here as it is published._
 | --- | --- |
 | `README.md` / `README.pt-BR.md` | This overview |
 | `CLAUDE.md` / `CLAUDE.pt-BR.md` | Instructions for AI assistants working on this repo |
+| `LICENSE` | MIT license (English only: the legal text is not translated) |
 | `docs/` | Workflow guides, each as `<name>.md` + `<name>.pt-BR.md` (created with the first guide) |
 | `scripts/` | Helper scripts, English only (created with the first script) |
 
@@ -42,3 +43,7 @@ _The step-by-step editing workflow will be documented here as it is published._
 - Write each document in both languages and keep them in sync: same sections, same order.
 - Check the [privacy rules](#what-this-repo-never-contains) before opening a pull request.
 - Working with an AI assistant? It follows [CLAUDE.md](CLAUDE.md).
+
+## License
+
+[MIT](LICENSE)

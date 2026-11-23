@@ -34,6 +34,7 @@ _O passo a passo da edição será documentado aqui conforme for publicado._
 | --- | --- |
 | `README.md` / `README.pt-BR.md` | Esta visão geral |
 | `CLAUDE.md` / `CLAUDE.pt-BR.md` | Instruções para assistentes de IA que trabalham neste repositório |
+| `LICENSE` | Licença MIT (somente em inglês: o texto legal não é traduzido) |
 | `docs/` | Guias do fluxo, cada um como `<nome>.md` + `<nome>.pt-BR.md` (criada junto com o primeiro guia) |
 | `scripts/` | Scripts auxiliares, somente em inglês (criada junto com o primeiro script) |
 
@@ -42,3 +43,7 @@ _O passo a passo da edição será documentado aqui conforme for publicado._
 - Escreva cada documento nos dois idiomas e mantenha-os sincronizados: mesmas seções, mesma ordem.
 - Confira as [regras de privacidade](#o-que-este-repositório-nunca-contém) antes de abrir um pull request.
 - Usando um assistente de IA? Ele segue o [CLAUDE.md](CLAUDE.md) (tradução: [CLAUDE.pt-BR.md](CLAUDE.pt-BR.md)).
+
+## Licença
+
+[MIT](LICENSE). O texto da licença fica somente em inglês, que é a versão oficial.

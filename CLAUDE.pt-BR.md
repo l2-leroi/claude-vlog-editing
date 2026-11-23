@@ -46,6 +46,7 @@ Antes de qualquer commit:
 - Cada documento começa com uma linha de troca de idioma apontando para a outra versão.
 - Mudou um, mude o outro no mesmo commit: mesmas seções, mesma ordem, mesmos exemplos.
 - Use português do Brasil (pt-BR), não português europeu.
+- Exceção: o `LICENSE` é o texto padrão da licença MIT e fica somente em inglês. Não o traduza.
 
 ## Regra 3: código e idioma principal em inglês
 
@@ -58,6 +59,7 @@ e descrições de pull request são em inglês. Somente os documentos `.pt-BR.md
 | --- | --- |
 | `README.md` / `README.pt-BR.md` | Visão geral do projeto |
 | `CLAUDE.md` / `CLAUDE.pt-BR.md` | Estas instruções |
+| `LICENSE` | Licença MIT (somente em inglês) |
 | `docs/` | Guias do fluxo (`<nome>.md` + `<nome>.pt-BR.md`) |
 | `scripts/` | Scripts auxiliares |
 
