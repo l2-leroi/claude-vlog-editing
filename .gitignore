@@ -1,0 +1,61 @@
+# This repo is public: it shares the editing method, never the material.
+# See CLAUDE.md, "Rule 1".
+
+# Local Claude Code files (machine-specific, may hold private data)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Video
+*.mp4
+*.mov
+*.m4v
+*.avi
+*.mkv
+*.webm
+*.mts
+*.m2ts
+*.braw
+*.r3d
+*.insv
+*.lrv
+
+# Audio
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.aiff
+
+# Subtitles and transcripts of real recordings
+*.srt
+*.vtt
+*.ass
+
+# Editor project files and caches
+*.prproj
+*.drp
+*.drt
+*.fcpbundle/
+*.aep
+*.veg
+*.kdenlive
+*.otio
+
+# Working folders for real material
+footage/
+raw/
+exports/
+renders/
+private/
+
+# OS noise
+.DS_Store
+Thumbs.db
