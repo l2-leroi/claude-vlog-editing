@@ -10,16 +10,23 @@ Reads a JSON list of overlay items and burns them into the video:
   cutaway  a still image (screenshot, chart) shown full screen over a blurred
            copy of the video while the audio keeps playing; instead of an
            image, `"calendar": "YYYY-MM-DD"` draws that month with the day marked
+  captions subtitles: a list of `phrases` ({"text", "start", "end"}), or a
+           `file` with them, as make_captions.py writes; one phrase at a time
 
 Every item takes `start`/`end` in seconds on the video's own timeline (a stack
 takes `end` and an `at` per line), a `style` (card, highlight, hook, big,
-footer), a `zone` (top, center, bottom, footer) and optionally `scale` (size
-factor) and `max_width` (px at 1080 wide). In text, *asterisks* mark words to
-colour with the `accent` colour, set per item or per stack line. Emoji use the
-colour emoji font. Example item:
+footer, caption), a `zone` (top, center, bottom, footer, captions) and
+optionally `scale` (size factor) and `max_width` (px at 1080 wide). In text,
+*asterisks* mark words to colour with the `accent` colour, set per item or per
+stack line. Emoji use the colour emoji font. Example item:
 
   {"type": "text", "style": "card", "zone": "top", "start": 12.4, "end": 16.2,
    "text": "*IPO* = first sale of shares to the public", "accent": "#2563EB"}
+
+Next to `items`, an optional `styles` object changes the look per video, e.g.
+`"styles": {"highlight": {"bg": "#111827F2", "color": "#FFFFFF"}}`; colours
+are hex (#RRGGBB or #RRGGBBAA) and `null` removes a setting (`"bg": null`
+drops the card behind the text).
 
 Usage:
   add_overlays.py <video> <overlays.json> [-o <output.mp4>] [--preview <dir>]
@@ -38,7 +45,6 @@ import json
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 from functools import lru_cache
 from pathlib import Path
@@ -55,19 +61,22 @@ EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF☀-➿⬀-⯿]"
 STYLES = {
     "card":      dict(size=60, weight="Bold", color="#111111", bg=(255, 255, 255, 242),
                       radius=26, pad=(34, 20), accent="#2563EB"),
-    "highlight": dict(size=64, weight="Heavy", color="#111111", bg=(255, 214, 10, 250),
-                      radius=26, pad=(36, 22), accent="#B91C1C"),
-    "hook":      dict(size=118, weight="Black", color="#FFD60A", stroke=10,
+    "highlight": dict(size=64, weight="Heavy", color="#FFFFFF", bg=(17, 24, 39, 240),
+                      radius=26, pad=(36, 22), accent="#60A5FA"),
+    "hook":      dict(size=118, weight="Black", color="#60A5FA", stroke=10,
                       accent="#FFFFFF"),
     "big":       dict(size=100, weight="Black", color="#FFFFFF", stroke=9,
-                      accent="#FFD60A"),
+                      accent="#60A5FA"),
     "footer":    dict(size=36, weight="Semibold", color="#FFFFFF", bg=(0, 0, 0, 150),
-                      radius=20, pad=(24, 12), accent="#FFD60A"),
+                      radius=20, pad=(24, 12), accent="#60A5FA"),
+    "caption":   dict(size=66, weight="Heavy", color="#FFFFFF", stroke=7,
+                      accent="#FFFFFF"),
 }
 # Vertical placement as a fraction of the frame height; kept clear of the
 # app UI that short-video players draw at the top and bottom.
-ZONES = {"top": 0.125, "center": 0.5, "bottom": 0.80, "footer": 0.835}
-CUTAWAY_CENTER = 0.53
+ZONES = {"top": 0.125, "center": 0.5, "bottom": 0.80, "footer": 0.835, "captions": 0.765}
+CUTAWAY_CENTER = 0.515  # cutaways sit between the top text and the captions
+CUTAWAY_MAX_H = 0.40
 MONTHS = {"en": ["January", "February", "March", "April", "May", "June", "July",
                  "August", "September", "October", "November", "December"],
           "pt": ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho",
@@ -89,9 +98,17 @@ def probe(path):
 # --- drawing -------------------------------------------------------------
 
 class Painter:
-    def __init__(self, width, font_path, emoji_path):
+    def __init__(self, width, font_path, emoji_path, styles=None):
         self.k = width / 1080
         self.font_path, self.emoji_path = font_path, emoji_path
+        self.styles = {name: dict(st) for name, st in STYLES.items()}
+        for name, changes in (styles or {}).items():
+            st = self.styles.setdefault(name, {})
+            for key, value in changes.items():
+                if value is None:
+                    st.pop(key, None)
+                else:
+                    st[key] = tuple(value) if isinstance(value, list) else value
 
     @lru_cache(maxsize=None)
     def font(self, size, weight):
@@ -167,7 +184,7 @@ class Painter:
 
     def text_block(self, text, style, accent=None, max_width=940, scale=1.0):
         """Render text in a style to an RGBA image (card, shadow and all)."""
-        st = STYLES[style]
+        st = self.styles[style]
         k = self.k * scale
         size = round(st["size"] * k)
         font = self.font(size, st["weight"])
@@ -268,18 +285,22 @@ class Painter:
 # --- timeline ------------------------------------------------------------
 
 def plan(items, painter, W, H, workdir):
-    """Turn overlay items into placed images: (png, x, y, start, end, animated)."""
-    placed, windows = [], []
+    """Turn overlay items into placed images: (png, x, y, start, end, animated),
+    cutaway windows and caption tracks."""
+    placed, windows, tracks = [], [], []
     for n, it in enumerate(items):
         kind = it["type"]
+        if kind == "captions":
+            tracks.append(caption_track(it, painter, W, H, workdir, n))
+            continue
         if kind == "cutaway":
             if "calendar" in it:
                 img = painter.calendar(datetime.date.fromisoformat(it["calendar"]),
                                        it.get("lang", "en"), it.get("accent", "#E5484D"))
-                img = painter.framed(img, 0.8 * W, 0.42 * H)
+                img = painter.framed(img, 0.8 * W, (CUTAWAY_MAX_H - 0.02) * H)
             else:
                 img = painter.framed(Image.open(Path(it["image"]).expanduser()),
-                                     0.9 * W, 0.5 * H)
+                                     0.9 * W, CUTAWAY_MAX_H * H)
             x, y = (W - img.width) // 2, round(CUTAWAY_CENTER * H - img.height / 2)
             windows.append((it["start"], it["end"]))
             placed.append(save(img, workdir, n, 0, x, y, it["start"], it["end"], False))
@@ -298,7 +319,52 @@ def plan(items, painter, W, H, workdir):
             placed.append(save(img, workdir, n, j, x, round(y), ln["at"], it["end"], True))
             y += img.height + gap
     placed.sort(key=lambda p: not p[-1])  # cutaway stills go under the text
-    return placed, windows
+    return placed, windows, tracks
+
+
+def caption_track(it, painter, W, H, workdir, n):
+    """Captions as one image sequence: a full-width strip per phrase, with
+    blank strips in the gaps, timed by an ffconcat list. One video input for
+    all phrases keeps the filter graph small."""
+    phrases = it.get("phrases")
+    if phrases is None:
+        phrases = json.loads(Path(it["file"]).expanduser().read_text())["phrases"]
+    phrases = sorted((p for p in phrases if p["text"].strip()), key=lambda p: p["start"])
+    scale = it.get("scale", 1.0)
+    imgs = [painter.text_block(p["text"], it.get("style", "caption"), it.get("accent"),
+                               it.get("max_width", 980) / scale, scale) for p in phrases]
+    strip_h = max((i.height for i in imgs), default=1)
+    folder = workdir / f"captions{n:03d}"
+    folder.mkdir()
+    Image.new("RGBA", (W, strip_h), (0, 0, 0, 0)).save(folder / "blank.png")
+    entries, t = [], 0.0
+    min_gap = 0.07  # shorter gaps would flash a blank frame: keep the caption up
+    for j, (p, img) in enumerate(zip(phrases, imgs)):
+        start = max(float(p["start"]), t)
+        nxt = float(phrases[j + 1]["start"]) if j + 1 < len(phrases) else None
+        end = float(p["end"]) if nxt is None else min(float(p["end"]), nxt)
+        if nxt is not None and nxt - end < min_gap:
+            end = nxt
+        if end - start < 0.01:
+            continue
+        if start - t > 0.001:
+            entries.append(("blank.png", start - t))
+        strip = Image.new("RGBA", (W, strip_h), (0, 0, 0, 0))
+        strip.alpha_composite(img, ((W - img.width) // 2, strip_h - img.height))
+        name = f"p{j:04d}.png"
+        strip.save(folder / name)
+        entries.append((name, end - start))
+        t = end
+    entries += [("blank.png", 1.0), ("blank.png", None)]  # the last entry needs a twin
+    lines = ["ffconcat version 1.0"]
+    for name, dur in entries:
+        lines.append(f"file '{name}'")
+        if dur is not None:
+            lines.append(f"duration {dur:.3f}")
+    playlist = folder / "list.ffconcat"
+    playlist.write_text("\n".join(lines) + "\n")
+    y = round(ZONES[it.get("zone", "captions")] * H - strip_h)
+    return playlist, y
 
 
 def save(img, workdir, n, j, x, y, start, end, animated):
@@ -307,7 +373,7 @@ def save(img, workdir, n, j, x, y, start, end, animated):
     return (path, x, y, float(start), float(end), animated)
 
 
-def build_graph(placed, windows, W, H, fps, k):
+def build_graph(placed, windows, tracks, W, H, fps, k):
     fin, fout, slide = 0.18, 0.15, round(24 * k)
     filters, cur = [], "0:v"
     if windows:
@@ -332,6 +398,11 @@ def build_graph(placed, windows, W, H, fps, k):
         filters.append(f"[{cur}][o{i}]overlay=x={x}:y='{ypos}':eof_action=pass"
                        f":enable='between(t,{start},{end})'[v{i}]")
         cur = f"v{i}"
+    for i, (playlist, y) in enumerate(tracks, start=len(placed) + 1):  # captions on top
+        args += ["-f", "concat", "-safe", "0", "-i", str(playlist)]
+        filters.append(f"[{i}:v]format=rgba,fps={fps}[c{i}]")
+        filters.append(f"[{cur}][c{i}]overlay=x=0:y={y}:eof_action=pass[v{i}]")
+        cur = f"v{i}"
     return args, ";".join(filters), cur
 
 
@@ -350,20 +421,22 @@ def main():
         ap.error("pass -o <output> and/or --preview <dir>")
 
     video = args.video.expanduser()
-    items = json.loads(args.overlays.expanduser().read_text())["items"]
+    spec = json.loads(args.overlays.expanduser().read_text())
+    items = spec["items"]
     W, H, fps = probe(video)
-    painter = Painter(W, args.font, args.emoji_font)
+    painter = Painter(W, args.font, args.emoji_font, spec.get("styles"))
     work = Path(tempfile.mkdtemp(prefix="overlays_"))
     try:
-        placed, windows = plan(items, painter, W, H, work)
-        inputs, graph, last = build_graph(placed, windows, W, H, fps, painter.k)
+        placed, windows, tracks = plan(items, painter, W, H, work)
+        inputs, graph, last = build_graph(placed, windows, tracks, W, H, fps, painter.k)
         if args.preview:
             still_previews(video, inputs, graph, last, placed, fps,
                            args.preview.expanduser(), work)
             print(f"previews: {args.preview}")
             if not args.output:
                 return
-        print(f"{len(items)} items, {len(placed)} layers, {len(windows)} cutaways")
+        print(f"{len(items)} items, {len(placed)} layers, {len(windows)} cutaways, "
+              f"{len(tracks)} caption tracks")
         print(f"rendering {args.output}")
         script = write_script(work, graph)
         run(["ffmpeg", "-hide_banner", "-y", "-i", str(video), *inputs,
