@@ -26,7 +26,10 @@ Os exemplos usam marcadores como `<footage-dir>` ou dados de amostra sintéticos
 
 ## Fluxo de trabalho
 
-_O passo a passo da edição será documentado aqui conforme for publicado._
+_O passo a passo da edição será documentado aqui conforme for publicado._ Guias publicados até agora:
+
+- [Mixar o áudio de mais de uma gravação](docs/mixing-audio-sources.pt-BR.md): som de fundo que vaza a voz
+  de quem fala, e falas que se perdem na mixagem
 
 ## Estrutura do repositório
 
@@ -35,7 +38,7 @@ _O passo a passo da edição será documentado aqui conforme for publicado._
 | `README.md` / `README.pt-BR.md` | Esta visão geral |
 | `CLAUDE.md` / `CLAUDE.pt-BR.md` | Instruções para assistentes de IA que trabalham neste repositório |
 | `LICENSE` | Licença MIT (somente em inglês: o texto legal não é traduzido) |
-| `docs/` | Guias do fluxo, cada um como `<nome>.md` + `<nome>.pt-BR.md` (criada junto com o primeiro guia) |
+| `docs/` | Guias do fluxo, cada um como `<nome>.md` + `<nome>.pt-BR.md` |
 | `scripts/` | Scripts auxiliares, somente em inglês (criada junto com o primeiro script) |
 
 ## Como contribuir

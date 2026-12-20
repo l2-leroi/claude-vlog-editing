@@ -26,7 +26,10 @@ Examples use placeholders such as `<footage-dir>` or synthetic sample data.
 
 ## Workflow
 
-_The step-by-step editing workflow will be documented here as it is published._
+_The step-by-step editing workflow will be documented here as it is published._ Guides so far:
+
+- [Mixing audio from more than one recording](docs/mixing-audio-sources.md): background sound that leaks
+  the speaker's voice, and lines that get lost in the mix
 
 ## Repository layout
 
@@ -35,7 +38,7 @@ _The step-by-step editing workflow will be documented here as it is published._
 | `README.md` / `README.pt-BR.md` | This overview |
 | `CLAUDE.md` / `CLAUDE.pt-BR.md` | Instructions for AI assistants working on this repo |
 | `LICENSE` | MIT license (English only: the legal text is not translated) |
-| `docs/` | Workflow guides, each as `<name>.md` + `<name>.pt-BR.md` (created with the first guide) |
+| `docs/` | Workflow guides, each as `<name>.md` + `<name>.pt-BR.md` |
 | `scripts/` | Helper scripts, English only (created with the first script) |
 
 ## Contributing
